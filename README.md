@@ -1,5 +1,9 @@
 # Applyline
 
+[**Open the Applyline live demo**](https://frigga-assignment-r1x6.onrender.com)
+
+Use fictional data only. After inactivity, the free server may take 50 seconds or more to start.
+
 A single-user MERN job tracker for students managing internship and job applications. Keep the role, stage, interview notes and next follow-up together. Open **Follow-ups due** each morning to see which recruiters to contact.
 
 ![Applyline dashboard with fictional application data](docs/desktop.png)
