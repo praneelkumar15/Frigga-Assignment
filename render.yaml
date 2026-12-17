@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: applyline
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "24.24.0"
+      - key: PUBLIC_DEMO
+        value: "true"
+      - key: MONGODB_URI
+        sync: false

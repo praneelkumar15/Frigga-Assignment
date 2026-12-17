@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from "node:crypto";
 import express from "express";
 import { ObjectId } from "mongodb";
 import { z } from "zod";
@@ -27,29 +28,52 @@ function validate(req, res, next) {
   next();
 }
 
-export function createApp(collection) {
+export function createApp(collection, { demo = false } = {}) {
   const app = express();
   app.disable("x-powered-by");
   app.use("/api", express.json({ limit: "24kb" }), (req, res, next) => {
     res.set("Cache-Control", "no-store");
+    req.scope = {};
+    if (demo) {
+      let token = req.headers.cookie?.match(
+        /(?:^|; *)__Host-applyline=([a-f0-9]{64})(?:;|$)/,
+      )?.[1];
+      if (!token) {
+        token = randomBytes(32).toString("hex");
+        res.cookie("__Host-applyline", token, {
+          httpOnly: true,
+          secure: true,
+          sameSite: "lax",
+          path: "/",
+          maxAge: 86400000,
+        });
+      }
+      req.scope.visitor = createHash("sha256").update(token).digest("hex");
+    }
     next();
   });
   const path = "/api/applications";
   app.param("id", (req, res, next, id) => {
     if (!/^[a-f0-9]{24}$/i.test(id))
       return res.status(400).json({ error: "Invalid application ID." });
-    req.filter = { _id: new ObjectId(id) };
+    req.filter = { ...req.scope, _id: new ObjectId(id) };
     next();
   });
   app.get(path, async (req, res) => {
     res.json(
-      await collection.find().sort({ updatedAt: -1, _id: -1 }).toArray(),
+      await collection
+        .find(req.scope, { projection: { visitor: 0 } })
+        .sort({ updatedAt: -1, _id: -1 })
+        .toArray(),
     );
   });
   app.post(path, validate, async (req, res) => {
     const now = new Date();
     const record = { ...req.record, createdAt: now, updatedAt: now };
-    const { insertedId } = await collection.insertOne(record);
+    const { insertedId } = await collection.insertOne({
+      ...record,
+      ...req.scope,
+    });
     res.status(201).json({ ...record, _id: insertedId });
   });
   const missing = (res) =>
@@ -60,7 +84,7 @@ export function createApp(collection) {
     const record = await collection.findOneAndUpdate(
       req.filter,
       { $set: { ...req.record, updatedAt: new Date() } },
-      { returnDocument: "after" },
+      { returnDocument: "after", projection: { visitor: 0 } },
     );
     if (!record) return missing(res);
     res.json(record);

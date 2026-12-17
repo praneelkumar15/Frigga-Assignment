@@ -84,15 +84,19 @@ API tests cover database writes and reads, edits, missing records, validation an
 
 ## AI development experience
 
-Codex assisted with implementation and automated testing. The [Code0 extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) is recommended in the VS Code workspace. **Code0 usage is pending.** The following four activities are a plan for a signed-in development session. No Code0 output or outcome has been claimed.
+Codex assisted with implementation and tests. I used [Code0](https://marketplace.visualstudio.com/items?itemName=frigga.code0) in VS Code to understand and verify the original implementation at e4f3288.
 
-| Activity | Ask Code0 | Independent check | Code0 finding and final decision |
-| --- | --- | --- | --- |
-| Trace a save | Trace Editor submission through the API to MongoDB and back. Where could a failed request lose user input? | Stop the API after opening the editor, try Save and inspect the form values. | Pending |
-| Review validation | Review the rejected PUT test and suggest another case involving missing required fields. | Send an invalid edit and verify the original MongoDB document remains unchanged. Run npm test. | Pending |
-| Check reminder logic | Review local date comparisons and suggest boundary cases for active and closed records. | Compare yesterday, today and tomorrow with Offer and Closed, then run the browser suite. | Pending |
-| Improve mobile usability | Inspect the narrow layout and suggest an accessible improvement for long role names. | Test at 360px with a long role and keyboard navigation. Inspect focus and overflow. | Pending |
+| Task | Code0 assistance | Independent check and outcome |
+| --- | --- | --- |
+| Trace a save | Chat traced the React form through the API to MongoDB. | I inspected server/app.js and confirmed insertOne and HTTP 201 with the new ID. |
+| Find the persistence test | Chat identified test/api.test.js and npm test. | I ran npm.cmd test against local MongoDB. All nine original tests passed, including create, list, edit and delete. |
+| Check dependencies | The Files graph linked server/index.js and server/app.js. | I checked the import of createApp and its call with the applications collection. |
+| Investigate file history | Git Tree located the backend commit. | I opened the diff for e4f3288 and confirmed server/app.js was added with 88 lines. |
+
+## Public demo deployment
+
+Connect this repository as a Render Blueprint with render.yaml. Set MONGODB_URI privately in Render using a separate Atlas database with a database-scoped user and network access for the service. Include the database name in the URI. The build installs dependencies and compiles React. Express serves the UI and API together. Verify the assigned HTTPS URL in two separate browser profiles before linking it.
 
 ## Limits
 
-Designed for one local user on a trusted machine. There is no authentication or account isolation. Keep the service on loopback. The app loads all records and filters in memory, so large teams would need server-side pagination. Concurrent edits use last-write-wins. Reminders appear only inside the app.
+Local mode is single-user. Public demo mode isolates records by a secure browser cookie and uses a separate collection. Use fictional data only. The cookie lasts one day and MongoDB expires demo records around 24 hours after creation. Clearing cookies loses access. This demo has no user accounts or cross-device sync. The app loads all matching records in memory. Concurrent edits use last-write-wins. Reminders appear only inside the app.
